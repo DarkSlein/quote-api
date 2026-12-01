@@ -110,7 +110,7 @@ class CreateQuoteUseCase:
                 category = await self.uow.categories.find_by_name(category_name)
                 if not category:
                     category = Category(name=category_name)
-                    await self.uow.categories.save(author)
+                    await self.uow.categories.save(category)
 
             # Ищем или создаём эру
             era = None
@@ -118,7 +118,7 @@ class CreateQuoteUseCase:
                 era = await self.uow.eras.find_by_name(era_name)
                 if not era:
                     era = Era(name=era_name)
-                    await self.uow.eras.save(author)
+                    await self.uow.eras.save(era)
 
             # Создаем цитату
             quote = Quote(
