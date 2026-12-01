@@ -26,10 +26,10 @@ class QuoteResponse(BaseModel):
     id: UUID
     text: str
     author: Optional[str] = None
+    category: Optional[str] = None
+    era: Optional[str] = None
     source: Optional[str] = None
     language: str
-    category: str
-    era: str
     rating: int
     created_at: str
     
@@ -42,10 +42,10 @@ class QuoteResponse(BaseModel):
             id=quote.id.value,
             text=str(quote.text),
             author=quote.author.name if quote.author else None,
+            category=quote.category if quote.category else None,
+            era=quote.era if quote.era else None,
             source=quote.source,
             language=str(quote.language),
-            category=quote.category,
-            era=quote.era,
             rating=quote.rating.value,
             created_at=quote.created_at.isoformat()
         )
