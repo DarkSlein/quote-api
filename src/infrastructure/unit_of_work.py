@@ -1,7 +1,15 @@
 from typing import Any, Optional
 
-from src.domain.repositories import UnitOfWork, QuoteRepository, AuthorRepository
+from src.domain.repositories import (
+    CategoryRepository, 
+    EraRepository, 
+    UnitOfWork, 
+    QuoteRepository, 
+    AuthorRepository
+)
 from src.infrastructure.repositories.sqlalchemy_repositories import (
+    SqlAlchemyCategoryRepository,
+    SqlAlchemyEraRepository,
     SqlAlchemyQuoteRepository,
     SqlAlchemyAuthorRepository
 )
@@ -13,6 +21,8 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         self.session = None
         self._quotes: Optional[QuoteRepository] = None
         self._authors: Optional[AuthorRepository] = None
+        self._categories: Optional[CategoryRepository] = None
+        self._eras: Optional[EraRepository] = None
 
     async def __aenter__(self):
         self.session = database.session_factory()
@@ -35,6 +45,18 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         if self._authors is None:
             self._authors = SqlAlchemyAuthorRepository(self.session)
         return self._authors
+
+    @property
+    def categories(self) -> CategoryRepository:
+        if self._categories is None:
+            self._categories = SqlAlchemyCategoryRepository(self.session)
+        return self._categories
+
+    @property
+    def eras(self) -> EraRepository:
+        if self._eras is None:
+            self._eras = SqlAlchemyEraRepository(self.session)
+        return self._eras
 
     async def commit(self):
         await self.session.commit()
