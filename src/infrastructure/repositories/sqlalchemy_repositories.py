@@ -9,7 +9,7 @@ from src.domain.entities import (
     Quote, Author, Category, Era, QuoteId
 )
 from src.domain.value_objects import QuoteText, Language, Rating
-from src.domain.repositories import QuoteRepository, AuthorRepository
+from src.domain.repositories import CategoryRepository, EraRepository, QuoteRepository, AuthorRepository
 from src.infrastructure.database.models import (
     QuoteModel, AuthorModel, CategoryModel, EraModel
 )
@@ -22,6 +22,9 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
     def _to_domain(self, model: QuoteModel) -> Quote:
         """Преобразование модели SQLAlchemy в доменную сущность"""
         author = None
+        category = None
+        era = None
+
         if model.author:
             author = Author(
                 id=model.author.id,
@@ -31,11 +34,26 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
                 bio=model.author.bio,
                 created_at=model.author.created_at
             )
+        if model.category:
+            category = Category(
+                name=model.category.name,
+                id=model.category.id,
+                description=model.category.description
+            )
+        if model.era:
+            era = Era(
+                name=model.era.name,
+                id=model.era.id,
+                start_year=model.era.start_year,
+                end_year=model.era.end_year
+            )
         
         return Quote(
             id=QuoteId(model.id),
             text=QuoteText(model.text),
             author=author,
+            category=category,
+            era=era,
             source=model.source,
             language=Language(model.language),
             rating=Rating(model.rating),
@@ -49,6 +67,8 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
             id=quote.id.value,
             text=str(quote.text),
             author_id=quote.author.id if quote.author else None,
+            category_id=quote.category.id if quote.category else None,
+            era_id=quote.era.id if quote.era else None,
             source=quote.source,
             language=str(quote.language),
             rating=quote.rating.value,
@@ -314,3 +334,104 @@ class SqlAlchemyAuthorRepository(AuthorRepository):
         # Флашим, чтобы получить ID
         await self.session.flush()
         return author
+
+
+class SqlAlchemyCategoryRepository(CategoryRepository):
+    def __init__(self, session):
+        self.session = session
+
+    async def get_by_id(self, category_id: UUID) -> Optional[Category]:
+        stmt = select(CategoryModel).where(CategoryModel.id == category_id)
+        result = await self.session.execute(stmt)
+        model = result.scalar_one_or_none()
+
+        if model:
+            return Category(
+                id=model.id,
+                name=model.name,
+                description=model.description
+            )
+        return None
+
+    async def find_by_name(self, name: str) -> Optional[Category]:
+        stmt = select(CategoryModel).where(CategoryModel.name.ilike(name))
+        result = await self.session.execute(stmt)
+        model = result.scalar_one_or_none()
+
+        if model:
+            return Category(
+                id=model.id,
+                name=model.name,
+                description=model.description
+            )
+        return None
+
+    async def save(self, category: Category) -> None:
+        model = CategoryModel(
+            id=category.id,
+            name=category.name,
+            description=category.description
+        )
+        self.session.add(model)
+
+    async def ensure_exists(self, category: Category) -> Category:
+        """Гарантирует, что категория существует в БД, возвращает её."""
+        existing = await self.find_by_name(category.name)
+        if existing:
+            return existing
+
+        await self.save(category)
+        await self.session.flush()
+        return category
+
+
+class SqlAlchemyEraRepository(EraRepository):
+    def __init__(self, session):
+        self.session = session
+
+    async def get_by_id(self, era_id: UUID) -> Optional[Era]:
+        stmt = select(EraModel).where(EraModel.id == era_id)
+        result = await self.session.execute(stmt)
+        model = result.scalar_one_or_none()
+
+        if model:
+            return Era(
+                id=model.id,
+                name=model.name,
+                start_year=model.start_year,
+                end_year=model.end_year
+            )
+        return None
+
+    async def find_by_name(self, name: str) -> Optional[Era]:
+        stmt = select(EraModel).where(EraModel.name.ilike(name))
+        result = await self.session.execute(stmt)
+        model = result.scalar_one_or_none()
+
+        if model:
+            return Era(
+                id=model.id,
+                name=model.name,
+                start_year=model.start_year,
+                end_year=model.end_year
+            )
+        return None
+
+    async def save(self, era: Era) -> None:
+        model = EraModel(
+            id=era.id,
+            name=era.name,
+            start_year=era.start_year,
+            end_year=era.end_year
+        )
+        self.session.add(model)
+
+    async def ensure_exists(self, era: Era) -> Era:
+        """Гарантирует, что эпоха существует в БД, возвращает её."""
+        existing = await self.find_by_name(era.name)
+        if existing:
+            return existing
+
+        await self.save(era)
+        await self.session.flush()
+        return era

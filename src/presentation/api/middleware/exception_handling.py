@@ -58,13 +58,13 @@ class DebugExceptionMiddleware:
         traceback_str = traceback.format_exc()
         
         # Логируем в консоль Render
-        print(f"\n{'='*60}")
-        print(f"HTTP EXCEPTION: {type(exc).__name__}: {exc.detail}")
-        print(f"PATH: {request.url.path}")
-        print(f"METHOD: {request.method}")
-        print(f"STATUS CODE: {exc.status_code}")
-        print(f"TRACEBACK:\n{traceback_str}")
-        print(f"{'='*60}\n")
+        logger.info(f"\n{'='*60}")
+        logger.info(f"HTTP EXCEPTION: {type(exc).__name__}: {exc.detail}")
+        logger.info(f"PATH: {request.url.path}")
+        logger.info(f"METHOD: {request.method}")
+        logger.info(f"STATUS CODE: {exc.status_code}")
+        logger.info(f"TRACEBACK:\n{traceback_str}")
+        logger.info(f"{'='*60}\n")
         
         content = {
             "detail": exc.detail,
@@ -90,12 +90,12 @@ class DebugExceptionMiddleware:
         traceback_str = traceback.format_exc()
         
         # Логируем в консоль Render
-        print(f"\n{'='*60}")
-        print(f"UNHANDLED EXCEPTION: {type(exc).__name__}: {exc}")
-        print(f"PATH: {request.url.path}")
-        print(f"METHOD: {request.method}")
-        print(f"TRACEBACK:\n{traceback_str}")
-        print(f"{'='*60}\n")
+        logger.info(f"\n{'='*60}")
+        logger.info(f"UNHANDLED EXCEPTION: {type(exc).__name__}: {exc}")
+        logger.info(f"PATH: {request.url.path}")
+        logger.info(f"METHOD: {request.method}")
+        logger.info(f"TRACEBACK:\n{traceback_str}")
+        logger.info(f"{'='*60}\n")
         
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

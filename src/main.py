@@ -1,11 +1,9 @@
 from contextlib import asynccontextmanager
-import traceback
 from urllib.parse import unquote_plus
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse
 from sqlalchemy import text
 import structlog
 import asyncio
@@ -17,7 +15,9 @@ from src.infrastructure.database.models import Base
 import src.presentation.api.v1.quotes as quotes
 import src.presentation.api.v1.admin as admin
 from src.presentation.api.middleware.exception_handling import DebugExceptionMiddleware
-from src.presentation.api.middleware.validation_handler import validation_exception_handler
+from src.presentation.api.middleware.validation_handler import domain_validation_exception_handler, validation_exception_handler
+from src.domain.exceptions import DomainValidationException, QuoteAlreadyExistsException
+from src.presentation.api.middleware.domain_handlers import quote_already_exists_handler
 
 logger = structlog.get_logger()
 
@@ -106,6 +106,14 @@ def create_application() -> FastAPI:
     app.add_exception_handler(
         RequestValidationError,
         validation_exception_handler
+    )
+    app.add_exception_handler(
+        DomainValidationException, 
+        domain_validation_exception_handler
+    )
+    app.add_exception_handler(
+        QuoteAlreadyExistsException,
+        quote_already_exists_handler
     )
     
     # Добавляем middleware для отладки (сначала DebugExceptionMiddleware)

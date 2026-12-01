@@ -28,6 +28,8 @@ class QuoteResponse(BaseModel):
     author: Optional[str] = None
     source: Optional[str] = None
     language: str
+    category: str
+    era: str
     rating: int
     created_at: str
     
@@ -42,6 +44,8 @@ class QuoteResponse(BaseModel):
             author=quote.author.name if quote.author else None,
             source=quote.source,
             language=str(quote.language),
+            category=quote.category,
+            era=quote.era,
             rating=quote.rating.value,
             created_at=quote.created_at.isoformat()
         )
@@ -136,34 +140,15 @@ async def create_quote(
 ):
     """Создать новую цитату"""
     use_case = CreateQuoteUseCase(uow)
-    try:
-        quote = await use_case.execute(
-            text=request.text,
-            author_name=request.author,
-            category_name=request.category,
-            era_name=request.era,
-            source=request.source,
-            language=request.language
-        )
-        return QuoteResponse.from_domain(quote)
-    except Exception as e:
-        if settings.DEBUG:
-            traceback_str = traceback.format_exc()
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={
-                    "error": str(e),
-                    "type": type(e).__name__,
-                    "traceback": traceback_str.split('\n'),
-                    "request_data": request.model_dump()
-                }
-            )
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(e)
-            )
-
+    quote = await use_case.execute(
+        text=request.text,
+        author_name=request.author,
+        category_name=request.category,
+        era_name=request.era,
+        source=request.source,
+        language=request.language
+    )
+    return QuoteResponse.from_domain(quote)
 
 @router.post("/{quote_id}/rate", response_model=QuoteResponse)
 async def rate_quote(

@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Optional, List, Tuple
 from uuid import UUID
 
-from src.domain.entities import Quote, Author, QuoteId
+from src.domain.entities import Category, Era, Quote, Author, QuoteId
 from src.domain.value_objects import Language
 
 
@@ -75,6 +75,34 @@ class AuthorRepository(ABC):
         pass
 
 
+class CategoryRepository(ABC):
+    @abstractmethod
+    async def get_by_id(self, category_id: UUID) -> Optional[Category]:
+        pass
+
+    @abstractmethod
+    async def find_by_name(self, name: str) -> Optional[Category]:
+        pass
+
+    @abstractmethod
+    async def save(self, category: Category) -> None:
+        pass
+
+
+class EraRepository(ABC):
+    @abstractmethod
+    async def get_by_id(self, era_id: UUID) -> Optional[Era]:
+        pass
+
+    @abstractmethod
+    async def find_by_name(self, name: str) -> Optional[Era]:
+        pass
+
+    @abstractmethod
+    async def save(self, era: Era) -> None:
+        pass
+
+
 class UnitOfWork(ABC):
     """Паттерн Unit of Work для управления транзакциями"""
 
@@ -102,4 +130,14 @@ class UnitOfWork(ABC):
     @property
     @abstractmethod
     def authors(self) -> AuthorRepository:
+        pass
+
+    @property
+    @abstractmethod
+    def categories(self) -> CategoryRepository:
+        pass
+
+    @property
+    @abstractmethod
+    def eras(self) -> EraRepository:
         pass

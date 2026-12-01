@@ -4,7 +4,7 @@ from typing import Optional
 from uuid import UUID, uuid4
 
 from src.domain.value_objects import QuoteText, Language, Rating
-from src.domain.exceptions import DomainException
+from src.domain.exceptions import DomainValidationException
 
 
 @dataclass(frozen=True, eq=True)
@@ -34,10 +34,10 @@ class Author:
 
     def validate(self) -> None:
         if not self.name.strip():
-            raise DomainException("Author name cannot be empty")
+            raise DomainValidationException("Author name cannot be empty")
         if self.birth_year and self.death_year:
             if self.death_year < self.birth_year:
-                raise DomainException("Death year cannot be before birth year")
+                raise DomainValidationException("Death year cannot be before birth year")
 
 
 @dataclass
@@ -48,7 +48,7 @@ class Category:
 
     def validate(self) -> None:
         if not self.name.strip():
-            raise DomainException("Category name cannot be empty")
+            raise DomainValidationException("Category name cannot be empty")
 
 
 @dataclass
@@ -60,10 +60,10 @@ class Era:
 
     def validate(self) -> None:
         if not self.name.strip():
-            raise DomainException("Era name cannot be empty")
+            raise DomainValidationException("Era name cannot be empty")
         if self.start_year and self.end_year:
             if self.end_year < self.start_year:
-                raise DomainException("End year cannot be before start year")
+                raise DomainValidationException("End year cannot be before start year")
 
 
 @dataclass

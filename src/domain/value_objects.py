@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
-from src.domain.exceptions import DomainException
+from src.domain.exceptions import DomainValidationException
 
 
 @dataclass(frozen=True)
@@ -10,11 +10,11 @@ class QuoteText:
 
     def __post_init__(self) -> None:
         if not self.value.strip():
-            raise DomainException("Quote text cannot be empty")
+            raise DomainValidationException("Quote text cannot be empty")
         if len(self.value) > 2000:
-            raise DomainException("Quote text is too long")
+            raise DomainValidationException("Quote text is too long")
         if len(self.value.split()) < 3:
-            raise DomainException("Quote text is too short")
+            raise DomainValidationException("Quote text is too short")
 
     def __str__(self) -> str:
         return self.value
@@ -54,7 +54,7 @@ class Rating:
 
     def __post_init__(self) -> None:
         if self.value < 0:
-            raise DomainException("Rating cannot be negative")
+            raise DomainValidationException("Rating cannot be negative")
 
     @classmethod
     def zero(cls) -> "Rating":

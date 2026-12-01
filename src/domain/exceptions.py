@@ -26,3 +26,7 @@ class QuoteAlreadyExistsException(DomainException):
 class RateLimitExceededException(DomainException):
     """Превышен лимит запросов"""
     pass
+
+class DomainValidationException(DomainException):
+    """Ошибка валидации доменных правил и Value Objects (422)"""
+    pass

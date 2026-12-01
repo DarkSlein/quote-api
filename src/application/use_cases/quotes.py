@@ -3,7 +3,7 @@ from typing import Optional, List, Tuple
 import structlog
 
 from src.application.services.external_quote_service import ExternalQuoteService
-from src.domain.entities import Quote, Author, QuoteId
+from src.domain.entities import Category, Era, Quote, Author, QuoteId
 from src.domain.repositories import UnitOfWork
 from src.domain.value_objects import QuoteText, Language, UpdateResult, QuoteSource
 from src.domain.exceptions import (
@@ -104,12 +104,30 @@ class CreateQuoteUseCase:
                     author = Author(name=author_name)
                     await self.uow.authors.save(author)
 
+            # Ищем или создаём категорию
+            category = None
+            if category_name:
+                category = await self.uow.categories.find_by_name(category_name)
+                if not category:
+                    category = Category(name=category_name)
+                    await self.uow.categories.save(author)
+
+            # Ищем или создаём эру
+            era = None
+            if era_name:
+                era = await self.uow.eras.find_by_name(era_name)
+                if not era:
+                    era = Era(name=era_name)
+                    await self.uow.eras.save(author)
+
             # Создаем цитату
             quote = Quote(
                 text=QuoteText(text),
                 author=author,
                 source=source,
-                language=Language(language)
+                language=Language(language),
+                category=category,
+                era=era,
             )
 
             await self.uow.quotes.save(quote)
