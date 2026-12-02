@@ -1,4 +1,3 @@
-# src/presentation/api/middleware/validation_handler.py
 from datetime import datetime, timezone
 import traceback
 from fastapi import Request
@@ -53,11 +52,10 @@ async def domain_validation_exception_handler(
     exc: DomainValidationException
 ) -> JSONResponse:
     """Обработчик ошибок валидации Value Objects"""
-    loc = ["body", exc.field] if exc.field else ["domain"]
     details = [
         {
-            "loc": loc,
-            "msg": exc.message,
+            "loc": ["domain"],
+            "msg": str(exc),
             "type": "domain_validation_error",
         }
     ]
