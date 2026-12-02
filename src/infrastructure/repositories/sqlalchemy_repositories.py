@@ -79,7 +79,11 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
     async def get_by_id(self, quote_id: QuoteId) -> Optional[Quote]:
         stmt = (
             select(QuoteModel)
-            .options(joinedload(QuoteModel.author))
+            .options(
+                joinedload(QuoteModel.author),
+                joinedload(QuoteModel.category),
+                joinedload(QuoteModel.era),
+            )
             .where(QuoteModel.id == quote_id.value)
         )
         result = await self.session.execute(stmt)
