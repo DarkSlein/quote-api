@@ -93,8 +93,10 @@ async def get_quote(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e),
-            traceback=traceback.format_exc().splitlines()
+            detail={
+                "error": str(e),
+                "traceback": traceback.format_exc().splitlines(),
+            }
         )
 
 
@@ -164,8 +166,10 @@ async def rate_quote(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e),
-            traceback=traceback.format_exc().splitlines()
+            detail={
+                "error": str(e),
+                "traceback": traceback.format_exc().splitlines(),
+            }
         )
 
 @router.delete("/{quote_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -187,12 +191,16 @@ async def delete_quote(
     except QuoteNotFoundException as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e),
-            traceback=traceback.format_exc().splitlines()
+            detail={
+                "error": str(e),
+                "traceback": traceback.format_exc().splitlines(),
+            }
         )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to delete quote: {str(e)}",
-            traceback=traceback.format_exc().splitlines()
+            detail={
+                "error": f"Failed to delete quote: {str(e)}",
+                "traceback": traceback.format_exc().splitlines(),
+            }
         )
