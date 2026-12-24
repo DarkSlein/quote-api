@@ -27,6 +27,13 @@ class DebugExceptionMiddleware:
             await self.app(scope, receive, send)
             
         except HTTPException as exc:
+            logger.warning(
+                "HTTP exception",
+                path=request.url.path,
+                method=request.method,
+                status_code=exc.status_code,
+                detail=exc.detail,
+            )
             # Перехватываем HTTPException
             if self.debug:
                 response = self._create_http_exception_response(exc, request)
@@ -38,11 +45,24 @@ class DebugExceptionMiddleware:
             await response(scope, receive, send)
             
         except RequestValidationError as exc:
-            # Перехватываем RequestValidationError
-            # Передаем дальше - у нас есть отдельный обработчик
+            # FastAPI-обработчик уже зарегистрирован (validation_exception_handler).
+            # Сюда попадаем, только если обработчик не сработал — логируем и пробрасываем.
+            logger.warning(
+                "Validation error leaked to middleware",
+                path=request.url.path,
+                method=request.method,
+                errors=exc.errors(),
+            )
             raise exc
             
         except Exception as exc:
+            logger.exception(
+                "Unhandled exception",
+                path=request.url.path,
+                method=request.method,
+                exc_type=type(exc).__name__,
+                exc_message=str(exc),
+            )
             # Перехватываем все остальные исключения
             if self.debug:
                 response = self._create_debug_response(exc, request)
@@ -53,19 +73,10 @@ class DebugExceptionMiddleware:
                 )
             await response(scope, receive, send)
     
-    def _create_http_exception_response(self, exc: HTTPException, request: Request) -> JSONResponse:
-        """Создать отладочный ответ для HTTPException"""
+    def _create_http_exception_response(
+        self, exc: HTTPException, request: Request
+    ) -> JSONResponse:
         traceback_str = traceback.format_exc()
-        
-        # Логируем в консоль Render
-        logger.info(f"\n{'='*60}")
-        logger.info(f"HTTP EXCEPTION: {type(exc).__name__}: {exc.detail}")
-        logger.info(f"PATH: {request.url.path}")
-        logger.info(f"METHOD: {request.method}")
-        logger.info(f"STATUS CODE: {exc.status_code}")
-        logger.info(f"TRACEBACK:\n{traceback_str}")
-        logger.info(f"{'='*60}\n")
-        
         content = {
             "detail": exc.detail,
             "type": type(exc).__name__,
@@ -73,39 +84,23 @@ class DebugExceptionMiddleware:
             "path": request.url.path,
             "method": request.method,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "debug": True
+            "debug": True,
         }
-        
-        # Добавляем traceback только если он есть и не пустой
         if traceback_str and "NoneType: None" not in traceback_str:
-            content["traceback"] = traceback_str.split('\n')
-        
-        return JSONResponse(
-            status_code=exc.status_code,
-            content=content
-        )
+            content["traceback"] = traceback_str.split("\n")
+        return JSONResponse(status_code=exc.status_code, content=content)
     
     def _create_debug_response(self, exc: Exception, request: Request) -> JSONResponse:
-        """Создать отладочный ответ с полной информацией"""
         traceback_str = traceback.format_exc()
-        
-        # Логируем в консоль Render
-        logger.info(f"\n{'='*60}")
-        logger.info(f"UNHANDLED EXCEPTION: {type(exc).__name__}: {exc}")
-        logger.info(f"PATH: {request.url.path}")
-        logger.info(f"METHOD: {request.method}")
-        logger.info(f"TRACEBACK:\n{traceback_str}")
-        logger.info(f"{'='*60}\n")
-        
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
                 "detail": str(exc),
                 "type": type(exc).__name__,
-                "traceback": traceback_str.split('\n'),
+                "traceback": traceback_str.split("\n"),
                 "path": request.url.path,
                 "method": request.method,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
-                "debug": True
-            }
+                "debug": True,
+            },
         )

@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from src.domain.exceptions import QuoteNotFoundException
+from shared.helpers import decode_plus
 from src.domain.entities import Quote, QuoteId
 from src.application.use_cases.quotes import (
     GetQuoteUseCase,
@@ -75,8 +75,12 @@ async def get_random_quote(
     uow: SqlAlchemyUnitOfWork = Depends(get_uow)
 ):
     """Получить случайную цитату"""
+    category = decode_plus(category)
+    era = decode_plus(era)
+
     use_case = GetRandomQuoteUseCase(uow)
     quotes = await use_case.execute(category, era, min_rating, limit)
+
     return [QuoteResponse.from_domain(q) for q in quotes]
 
 
@@ -87,18 +91,8 @@ async def get_quote(
 ):
     """Получить цитату по ID"""
     use_case = GetQuoteUseCase(uow)
-    try:
-        quote = await use_case.execute(QuoteId(quote_id))
-        return QuoteResponse.from_domain(quote)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "error": str(e),
-                "traceback": traceback.format_exc().splitlines(),
-            }
-        )
-
+    quote = await use_case.execute(QuoteId(quote_id))
+    return QuoteResponse.from_domain(quote)
 
 @router.get("/", response_model=QuoteListResponse)
 async def search_quotes(
@@ -114,6 +108,11 @@ async def search_quotes(
     uow: SqlAlchemyUnitOfWork = Depends(get_uow)
 ):
     """Поиск цитат с фильтрацией и пагинацией"""
+    query = decode_plus(query)
+    author = decode_plus(author)
+    category = decode_plus(category)
+    era = decode_plus(era)
+
     use_case = SearchQuotesUseCase(uow)
     quotes, total, total_pages = await use_case.execute(
         query=query,
@@ -160,17 +159,8 @@ async def rate_quote(
 ):
     """Оценить цитату"""
     use_case = RateQuoteUseCase(uow)
-    try:
-        quote = await use_case.execute(QuoteId(quote_id), increment)
-        return QuoteResponse.from_domain(quote)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "error": str(e),
-                "traceback": traceback.format_exc().splitlines(),
-            }
-        )
+    quote = await use_case.execute(QuoteId(quote_id), increment)
+    return QuoteResponse.from_domain(quote)
 
 @router.delete("/{quote_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_quote(
@@ -188,14 +178,6 @@ async def delete_quote(
             )
         # Возвращаем 204 No Content при успешном удалении
         return Response(status_code=status.HTTP_204_NO_CONTENT)
-    except QuoteNotFoundException as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "error": str(e),
-                "traceback": traceback.format_exc().splitlines(),
-            }
-        )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

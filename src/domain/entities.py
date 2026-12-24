@@ -84,14 +84,17 @@ class Quote:
 
     def validate(self) -> None:
         if not self.text:
-            raise ValueError("Quote text cannot be empty")
+            raise DomainValidationException("Quote text cannot be empty")
 
         if self.created_at and self.updated_at:
             if self.created_at > self.updated_at:
-                raise ValueError("created_at cannot be after updated_at")
+                raise DomainValidationException("created_at cannot be after updated_at")
 
     def rate(self, increment: int = 1) -> None:
-        self.rating = Rating(self.rating.value + increment)
+        new_value = self.rating.value + increment
+        if new_value < 0:
+            new_value = 0
+        self.rating = Rating(new_value)
         self.updated_at = datetime.now(timezone.utc)
 
     def update_text(self, new_text: QuoteText) -> None:

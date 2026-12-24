@@ -34,9 +34,9 @@ class Language:
 
     def __post_init__(self) -> None:
         if len(self._code) != 2:
-            raise DomainException("Language code must be 2 characters")
+            raise DomainValidationException("Language code must be 2 characters")
         if not self._code.islower():
-            raise DomainException("Language code must be lowercase")
+            raise DomainValidationException("Language code must be lowercase")
 
     def __str__(self) -> str:
         """Возвращает код языка (например, 'ru', 'en')"""

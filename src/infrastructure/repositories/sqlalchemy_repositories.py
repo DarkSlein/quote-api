@@ -3,8 +3,9 @@ from typing import Optional, List, Tuple
 from uuid import UUID
 
 from sqlalchemy import or_, select, func, and_, desc, asc
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
+from src.domain.exceptions import AuthorNotFoundException
 from src.domain.entities import (
     Quote, Author, Category, Era, QuoteId
 )
@@ -101,9 +102,13 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
         # Строим базовый запрос
         stmt = (
             select(QuoteModel)
-            .options(joinedload(QuoteModel.author))
+            .options(
+                selectinload(QuoteModel.author),
+                selectinload(QuoteModel.category),
+                selectinload(QuoteModel.era)
+            )
             .where(QuoteModel.rating >= min_rating)
-            .order_by(func.random())  # PostgreSQL specific
+            .order_by(func.random())
             .limit(limit)
         )
         
@@ -134,7 +139,11 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
         # Начинаем с базового запроса
         stmt = (
             select(QuoteModel)
-            .options(joinedload(QuoteModel.author))
+            .options(
+                joinedload(QuoteModel.author),
+                joinedload(QuoteModel.category),
+                joinedload(QuoteModel.era)
+            )
             .limit(limit)
             .offset(offset)
         )
@@ -145,18 +154,16 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
         # Применяем фильтры
         conditions = []
         
+        if query or author:
+            stmt = stmt.join(AuthorModel, isouter=author is None)
+            count_stmt = count_stmt.join(AuthorModel, isouter=author is None)
+
         if query:
-            query_condition = or_(
+            conditions.append(or_(
                 QuoteModel.text.ilike(f"%{query}%"),
-                AuthorModel.name.ilike(f"%{query}%")
-            )
-            conditions.append(query_condition)
-            # Для подсчета тоже нужно учитывать
-            count_stmt = count_stmt.join(AuthorModel, isouter=True)
-        
+                AuthorModel.name.ilike(f"%{query}%"),
+            ))
         if author:
-            stmt = stmt.join(AuthorModel)
-            count_stmt = count_stmt.join(AuthorModel)
             conditions.append(AuthorModel.name.ilike(f"%{author}%"))
         
         if category:
@@ -199,29 +206,25 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
     async def save_many(self, quotes: List[Quote]) -> int:
         if not quotes:
             return 0
-        
-        models = []
-        for quote in quotes:
-            # Преобразуем в модель
-            model = self._to_model(quote)
-            
-            # Убедимся, что author_id существует
-            if model.author_id is not None:
-                # Проверяем, существует ли автор в БД
-                stmt = select(func.count(AuthorModel.id)).where(AuthorModel.id == model.author_id)
-                result = await self.session.execute(stmt)
-                author_exists = result.scalar_one() > 0
-                
-                if not author_exists:
-                    # Автор должен был быть сохранен заранее!
-                    raise ValueError(f"Author with ID {model.author_id} does not exist in database")
-            
-            models.append(model)
-        
+
+        models = [self._to_model(q) for q in quotes]
+
+        # Один батч-запрос вместо N запросов
+        author_ids = {m.author_id for m in models if m.author_id is not None}
+        if author_ids:
+            stmt = select(AuthorModel.id).where(AuthorModel.id.in_(author_ids))
+            result = await self.session.execute(stmt)
+            existing_ids = {row[0] for row in result.all()}
+            missing = author_ids - existing_ids
+            if missing:
+                raise AuthorNotFoundException(
+                    "Authors not found: " + ", ".join(str(i) for i in missing)
+                )
+
         self.session.add_all(models)
         return len(models)
 
-    async def update_rating(self, quote_id: QuoteId, increment: int) -> None:
+    async def set_rating(self, quote_id: QuoteId, rating: int) -> None:
         stmt = (
             select(QuoteModel)
             .where(QuoteModel.id == quote_id.value)
@@ -230,7 +233,7 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
         model = result.scalar_one_or_none()
         
         if model:
-            model.rating += increment
+            model.rating = max(0, rating)
             model.updated_at = datetime.now(timezone.utc)
 
     async def delete(self, quote_id: QuoteId) -> bool:
@@ -253,7 +256,7 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
             stmt = (
                 stmt
                 .join(AuthorModel)
-                .where(AuthorModel.name == author_name)
+                .where(AuthorModel.name.ilike(author_name))
             )
         
         result = await self.session.execute(stmt)
@@ -267,7 +270,11 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
         
         stmt = (
             select(QuoteModel)
-            .options(joinedload(QuoteModel.author))
+            .options(
+                joinedload(QuoteModel.author),
+                joinedload(QuoteModel.category),
+                joinedload(QuoteModel.era),
+            )
             .order_by(QuoteModel.id)  # Для детерминированности
             .offset(day_of_year % 1000)  # Простая логика на основе дня года
             .limit(1)

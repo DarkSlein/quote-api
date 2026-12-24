@@ -147,7 +147,7 @@ class RateQuoteUseCase:
                 raise QuoteNotFoundException(f"Quote {quote_id} not found")
 
             quote.rate(increment)
-            await self.uow.quotes.update_rating(quote_id, increment)
+            await self.uow.quotes.set_rating(quote_id, quote.rating.value)
             await self.uow.commit()
             
             return quote

@@ -45,7 +45,7 @@ class QuoteRepository(ABC):
         pass
 
     @abstractmethod
-    async def update_rating(self, quote_id: QuoteId, increment: int) -> None:
+    async def set_rating(self, quote_id: QuoteId, increment: int) -> None:
         pass
 
     @abstractmethod

@@ -51,7 +51,7 @@ def patch_fastapi_url_decoding():
     
     QueryParams.__init__ = patched_init
 
-patch_fastapi_url_decoding()
+# patch_fastapi_url_decoding()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
