@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from shared.helpers import decode_plus
+from src.shared.helpers import decode_plus
 from src.domain.entities import Quote, QuoteId
 from src.application.use_cases.quotes import (
     GetQuoteUseCase,
