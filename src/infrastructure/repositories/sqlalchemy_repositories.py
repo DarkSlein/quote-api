@@ -258,6 +258,8 @@ class SqlAlchemyQuoteRepository(QuoteRepository):
                 .join(AuthorModel)
                 .where(AuthorModel.name.ilike(author_name))
             )
+        else:
+            stmt = stmt.where(QuoteModel.author_id.is_(None))
         
         result = await self.session.execute(stmt)
         count = result.scalar_one()

@@ -16,8 +16,8 @@ import src.presentation.api.v1.quotes as quotes
 import src.presentation.api.v1.admin as admin
 from src.presentation.api.middleware.exception_handling import DebugExceptionMiddleware
 from src.presentation.api.middleware.validation_handler import domain_validation_exception_handler, validation_exception_handler
-from src.domain.exceptions import DomainValidationException, QuoteAlreadyExistsException
-from src.presentation.api.middleware.domain_handlers import quote_already_exists_handler
+from src.domain.exceptions import DomainValidationException, QuoteAlreadyExistsException, QuoteNotFoundException
+from src.presentation.api.middleware.domain_handlers import quote_already_exists_handler, quote_not_found_handler
 
 logger = structlog.get_logger()
 
@@ -114,6 +114,10 @@ def create_application() -> FastAPI:
     app.add_exception_handler(
         QuoteAlreadyExistsException,
         quote_already_exists_handler
+    )
+    app.add_exception_handler(
+        QuoteNotFoundException,
+        quote_not_found_handler
     )
     
     # Добавляем middleware для отладки (сначала DebugExceptionMiddleware)
