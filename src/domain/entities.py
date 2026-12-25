@@ -29,6 +29,9 @@ class Author:
     created_at: datetime = \
       field(default_factory=lambda: datetime.now(timezone.utc))
 
+    def __post_init__(self) -> None:
+        self.validate()
+
     def is_alive(self) -> bool:
         return self.death_year is None
 

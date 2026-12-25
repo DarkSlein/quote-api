@@ -2,6 +2,7 @@ from typing import Optional, List, Tuple
 
 import structlog
 
+from src.shared.helpers import normalize_optional_str
 from src.application.services.external_quote_service import ExternalQuoteService
 from src.domain.entities import Category, Era, Quote, Author, QuoteId
 from src.domain.repositories import UnitOfWork
@@ -90,6 +91,11 @@ class CreateQuoteUseCase:
         source: Optional[str] = None,
         language: str = "ru"
     ) -> Quote:
+        author_name = normalize_optional_str(author_name)
+        category_name = normalize_optional_str(category_name)
+        era_name = normalize_optional_str(era_name)
+        source = normalize_optional_str(source)
+
         async with self.uow:
             # Проверяем, существует ли уже такая цитата
             exists = await self.uow.quotes.exists(text, author_name)
