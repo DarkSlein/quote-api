@@ -16,6 +16,7 @@ from src.application.use_cases.quotes import (
 )
 from src.infrastructure.unit_of_work import SqlAlchemyUnitOfWork
 from src.presentation.api.dependencies import get_uow
+from src.presentation.api.schemas import ErrorResponse, ValidationErrorResponse
 
 router = APIRouter(prefix="/quotes", tags=["quotes"])
 
@@ -65,8 +66,9 @@ class QuoteListResponse(BaseModel):
     page: int
     total_pages: int
 
-
-@router.get("/random", response_model=list[QuoteResponse])
+@router.get("/random", response_model=list[QuoteResponse], responses={
+    422: {"model": ValidationErrorResponse, "description": "Validation error (request or domain)"},
+})
 async def get_random_quote(
     category: Optional[str] = Query(None),
     era: Optional[str] = Query(None),
@@ -83,8 +85,10 @@ async def get_random_quote(
 
     return [QuoteResponse.from_domain(q) for q in quotes]
 
-
-@router.get("/{quote_id}", response_model=QuoteResponse)
+@router.get("/{quote_id}", response_model=QuoteResponse, responses={
+    404: {"model": ErrorResponse, "description": "Quote not found"},
+    422: {"model": ValidationErrorResponse, "description": "Validation error (request or domain)"},
+})
 async def get_quote(
     quote_id: UUID,
     uow: SqlAlchemyUnitOfWork = Depends(get_uow)
@@ -94,7 +98,9 @@ async def get_quote(
     quote = await use_case.execute(QuoteId(quote_id))
     return QuoteResponse.from_domain(quote)
 
-@router.get("/", response_model=QuoteListResponse)
+@router.get("/", response_model=QuoteListResponse, responses={
+    422: {"model": ValidationErrorResponse, "description": "Validation error (request or domain)"},
+})
 async def search_quotes(
     query: Optional[str] = Query(None),
     author: Optional[str] = Query(None),
@@ -134,7 +140,10 @@ async def search_quotes(
     )
 
 
-@router.post("/", response_model=QuoteResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=QuoteResponse, status_code=status.HTTP_201_CREATED, responses={
+    409: {"model": ErrorResponse, "description": "Quote with this text and author already exists"},
+    422: {"model": ValidationErrorResponse, "description": "Validation error (request or domain)"},
+})
 async def create_quote(
     request: CreateQuoteRequest,
     uow: SqlAlchemyUnitOfWork = Depends(get_uow)
@@ -151,7 +160,10 @@ async def create_quote(
     )
     return QuoteResponse.from_domain(quote)
 
-@router.post("/{quote_id}/rate", response_model=QuoteResponse)
+@router.post("/{quote_id}/rate", response_model=QuoteResponse, responses={
+    404: {"model": ErrorResponse, "description": "Quote not found"},
+    422: {"model": ValidationErrorResponse, "description": "Validation error (request or domain)"},
+})
 async def rate_quote(
     quote_id: UUID,
     increment: int = Query(1, ge=-10, le=10),
@@ -162,7 +174,9 @@ async def rate_quote(
     quote = await use_case.execute(QuoteId(quote_id), increment)
     return QuoteResponse.from_domain(quote)
 
-@router.delete("/{quote_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{quote_id}", status_code=status.HTTP_204_NO_CONTENT, responses={
+    404: {"model": ErrorResponse, "description": "Quote not found"},
+})
 async def delete_quote(
     quote_id: UUID,
     uow: SqlAlchemyUnitOfWork = Depends(get_uow)
