@@ -65,6 +65,7 @@ class QuoteListResponse(BaseModel):
     total: int
     page: int
     total_pages: int
+    page_size: int
 
 @router.get("/random", response_model=list[QuoteResponse], responses={
     422: {"model": ValidationErrorResponse, "description": "Validation error (request or domain)"},
@@ -136,7 +137,8 @@ async def search_quotes(
         items=[QuoteResponse.from_domain(q) for q in quotes],
         total=total,
         page=page,
-        total_pages=total_pages
+        total_pages=total_pages,
+        page_size=page_size
     )
 
 
@@ -176,6 +178,7 @@ async def rate_quote(
 
 @router.delete("/{quote_id}", status_code=status.HTTP_204_NO_CONTENT, responses={
     404: {"model": ErrorResponse, "description": "Quote not found"},
+    422: {"model": ValidationErrorResponse, "description": "Validation error (request or domain)"},
 })
 async def delete_quote(
     quote_id: UUID,
